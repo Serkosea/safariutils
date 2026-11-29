@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.9.2] - 2026-11-29
+
+- Fixed a duplicate Sparkling alert and HUD entry that could appear after another player’s capsule broke open and the critter returned with new entity IDs.
+- Fixed lingering textures from a caught Sparkling triggering another discovery.
+
 ## [3.9.1] - 2026-11-27
 
 - Improved Sparkling imports with a per-critter breakdown, including imports that add zero catches. Use `/safari importsparkling` with an instance directory to include archived logs from another installation.

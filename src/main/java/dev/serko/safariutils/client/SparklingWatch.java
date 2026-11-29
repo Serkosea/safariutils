@@ -68,7 +68,11 @@ public final class SparklingWatch {
     }
 	private static long lastScan = Long.MIN_VALUE;
 	private static long lastConfigRevision = Long.MIN_VALUE;
-	private record Outstanding(Critter critter, BlockPos pos, boolean visiblyConfirmed) {}
+	private record Outstanding(Critter critter, BlockPos pos, boolean visiblyConfirmed, long seenAt) {
+        Outstanding(Critter critter, BlockPos pos, boolean visiblyConfirmed) {
+            this(critter, pos, visiblyConfirmed, dev.serko.safariutils.state.MonotonicTime.nowMillis());
+        }
+    }
 
 	private SparklingWatch() {
 	}
@@ -128,6 +132,15 @@ public final class SparklingWatch {
                 replacement = labelReplacement(sighting.critter(), textureId, key, visibleKeys);
                 if (replacement != null) break;
             }
+            // A remote throw may replace every UUID without exposing a capsule interaction to us.
+            // Only infer continuity for a recent, uniquely paired disappearance and reappearance.
+            if (replacement == null && !outstanding.containsKey(key)) {
+                var previous = recentMissing(sighting.critter(), sighting.body().blockPosition(), visibleKeys, now);
+                if (previous != null && sparklingSightings.stream().noneMatch(other ->
+                        other != sighting && other.critter() == sighting.critter()
+                        && previous.getValue().pos().distSqr(other.body().blockPosition()) <= 9))
+                    replacement = previous.getKey();
+            }
             boolean knownId = announcedLabels.contains(labelId) || bodyId != null && announcedBodies.contains(bodyId);
             knownId |= rememberTextureAliases(sighting.textureIds(), key);
 			BlockPos pos = sighting.body().blockPosition();
@@ -145,14 +158,11 @@ public final class SparklingWatch {
 			if (bodyId != null) announcedBodies.add(bodyId);
             // Body replacements are individual transitions; simultaneous visible bodies never merge.
 			if (replacement != null) {
-				boolean alertsWereSent = visuallyAnnounced.remove(replacement);
-				Outstanding previous = outstanding.remove(replacement);
-				outstanding.put(key, new Outstanding(sighting.critter(), pos,
-					visiblyConfirmed || previous != null && previous.visiblyConfirmed()));
-				if (alertsWereSent) visuallyAnnounced.add(key);
-				UUID retiredKey = replacement;
-                transferAliases(retiredKey, key);
-				individualByLabel.put(labelId, key);
+				Outstanding previous = outstanding.get(replacement);
+                onBodyReplaced(sighting.critter(), replacement, key);
+                outstanding.put(key, new Outstanding(sighting.critter(), pos,
+                    visiblyConfirmed || previous.visiblyConfirmed()));
+                individualByLabel.put(labelId, key);
 				replacementExpectedUntil.remove(sighting.critter());
 				DebugLog.line("SPARKLING", "replacement " + sighting.critter().name()
 					+ " old=" + shortId(replacement) + " new=" + shortId(key)
@@ -231,8 +241,26 @@ public final class SparklingWatch {
 	static boolean isSparkling(CritterEntities.Sighting sighting) {
 		return sighting != null && !resolvedEntity(keyOf(sighting))
             && !resolvedEntity(sighting.label().getUUID())
+            && !hasCaughtTexture(sighting.textureIds())
             && (sighting.sparkling() || ParticleDiagnostics.confirms(sighting));
 	}
+
+    private static boolean hasCaughtTexture(Set<UUID> aliases) {
+        for (UUID alias : aliases) if (resolvedEntity(alias)) return true;
+        return false;
+    }
+
+    private static Map.Entry<UUID,Outstanding> recentMissing(Critter species, BlockPos pos, Set<UUID> visible, long now) {
+        Map.Entry<UUID,Outstanding> candidate = null;
+        for (var entry : outstanding.entrySet()) {
+            Outstanding old = entry.getValue();
+            if (old.critter() != species || visible.contains(entry.getKey()) || now - old.seenAt() > 10_000
+                    || old.pos().distSqr(pos) > 9) continue;
+            if (candidate != null) return null;
+            candidate = entry;
+        }
+        return candidate;
+    }
 
 	/** Exact retained label evidence only; proximity cannot choose between peers. */
 	private static UUID labelReplacement(Critter critter, UUID label, UUID key, Set<UUID> visibleKeys) {
@@ -369,7 +397,7 @@ public final class SparklingWatch {
         if (only != null) onCaptureResolved(species, only, only, CritterState.Outcome.CAUGHT);
     }
 
-	/** Whether every visible HUD should use the shared Sparkling presentation. */
+	/** Transfers a discovery and its pending or completed alerts to the replacement body. */
     static void onBodyReplaced(Critter species, UUID before, UUID after) {
         if (before == null || after == null || before.equals(after)) return;
         Outstanding previous=outstanding.get(before);
@@ -494,6 +522,13 @@ public final class SparklingWatch {
             Critter remote = dev.serko.safariutils.data.Critters.byName("Chuckwalla");
             UUID remoteId = new UUID(4,1);
             outstanding.put(remoteId, new Outstanding(remote, new BlockPos(-120, 60, 50), true));
+            long seen = outstanding.get(remoteId).seenAt();
+            BlockPos returned = new BlockPos(-119, 61, 50);
+            if (!remoteId.equals(recentMissing(remote, returned, Set.of(), seen + 4000).getKey())
+                    || recentMissing(remote, returned, Set.of(remoteId), seen + 4000) != null
+                    || recentMissing(remote, returned, Set.of(), seen + 11000) != null
+                    || recentMissing(species, BlockPos.ZERO, Set.of(), seen) != null)
+                throw new AssertionError("Remote breakout continuity, live peer, expiry or ambiguity");
             if (!hasOutstanding() || outstandingCounts().getOrDefault(species, 0) != 2
                 || outstandingCounts().getOrDefault(remote, 0) != 1)
                 throw new AssertionError("Sparkling summary must include every biome without a ticket or player biome");
@@ -582,7 +617,8 @@ public final class SparklingWatch {
             onBodyReplaced(species, bat, appearance);
             onCaptureResolved(species, bat, bat, CritterState.Outcome.CAUGHT);
             if (outstanding.containsKey(appearance) || !outstanding.containsKey(peer)
-                    || !resolvedEntity(appearance) || !resolvedEntity(bat) || resolvedEntity(peer))
+                    || !resolvedEntity(appearance) || !resolvedEntity(bat) || resolvedEntity(peer)
+                    || !hasCaughtTexture(Set.of(appearance, bat)) || hasCaughtTexture(Set.of(peer)))
                 throw new AssertionError("Capture must retire the texture/body alias chain without consuming a same-species peer");
             var hideyho = dev.serko.safariutils.data.Critters.byName("Hideyho");
             UUID hideyhoLabel = new UUID(6, 1);

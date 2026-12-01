@@ -206,6 +206,7 @@ public final class Markers {
             + " lootEnabled=" + config.display.floorDropLoot + " questEnabled=" + config.display.floorDropQuestItems
             + " alwaysCritters=" + config.sparkling.sparklingAlwaysActiveCritters
             + " alwaysMarkers=" + config.sparkling.sparklingAlwaysActiveWaypoints
+            + " coinsHeld=" + SafariObjectives.shiningCoinsHeld() + " gimmiegoldCaught=" + (session != null && session.caughtByParty(dev.serko.safariutils.data.Critters.byName("Gimmiegold")))
             + " incense=" + SafariObjectives.incenseHeld() + " candles=" + SafariObjectives.incenseUsed()
             + " ordinaryDoomHidden=" + SparklingMode.hideOrdinarySpecies(dev.serko.safariutils.data.Critters.byName("Doomspiral"), session)
             + " partyObjectiveSatisfied=" + dev.serko.safariutils.api.PartyItemSyncProviders.objectiveAllowsFloorDropHide(biome)

@@ -181,7 +181,7 @@ public final class SparklingMode {
     }
 
 	public static boolean forestFloorDropsExhausted() {
-		return BirdfeederWatch.floorFeedFound() >= 9;
+		return BirdfeederWatch.floorFeedFound() >= 9 || dev.serko.safariutils.api.PartyItemSyncProviders.forestDropsComplete();
 	}
 
 	private static boolean icyFloorDropsExhausted(SafariSession session) {
@@ -197,7 +197,7 @@ public final class SparklingMode {
         // walls, including unknown ones, instead of subtracting all absent locations.
         int remaining = (int) walls.stream().filter(wall -> wall.state() != WallTracker.State.BROKEN).count();
         return icebreakersSufficient(SafariObjectives.icebreakersHeld(), remaining,
-            RunMode.current().seeksRunUniques() && troodon != null && !RunRelevance.retainOverride(troodon, session));
+            RunMode.current().seeksRunUniques() && troodon != null && !missingQuestSparkling(troodon) && !RunRelevance.retainOverride(troodon, session));
     }
 
     static boolean icebreakersSufficient(int held, int remainingWalls, boolean onlyOneNeeded) {
@@ -217,28 +217,32 @@ public final class SparklingMode {
 	}
 
 	public static boolean hideNests(SafariSession session) {
-		return !alwaysActiveWaypoint(WaypointKind.BEE_NESTS) && ordinaryGoalFinished(session, "Honeybug");
+		return !alwaysActiveWaypoint(WaypointKind.BEE_NESTS) && questGoalFinished(session, "Honeybug");
 	}
 
 	public static boolean hideMounds(SafariSession session) {
-		return !alwaysActiveWaypoint(WaypointKind.MOUNDS) && ordinaryGoalFinished(session, "Rockmite");
+		return !alwaysActiveWaypoint(WaypointKind.MOUNDS) && questGoalFinished(session, "Rockmite");
 	}
 
 	public static boolean hideSnoozleWalls(SafariSession session) {
-		return !alwaysActiveWaypoint(WaypointKind.SNOOZLE_WALLS) && ordinaryGoalFinished(session, "Snoozle");
+		return !alwaysActiveWaypoint(WaypointKind.SNOOZLE_WALLS) && (WallTracker.SNOOPER.allConfirmedBroken() || questGoalFinished(session, "Snoozle"));
 	}
 
 	public static boolean hideTroodonWalls(SafariSession session) {
-		return !alwaysActiveWaypoint(WaypointKind.TROODON_WALLS) && ordinaryGoalFinished(session, "Troodon");
+		return !alwaysActiveWaypoint(WaypointKind.TROODON_WALLS) && (WallTracker.TROODON.allConfirmedBroken() || questGoalFinished(session, "Troodon"));
 	}
 
     /** Quest items create new chances; ordinary spawned mobs can still remain hidden. */
-    private static boolean missingQuestSparkling(Critter critter) {
-        return ignoreUniques() && critter != null && SparklingStats.count(critter) == 0;
+    static boolean missingQuestSparkling(Critter critter) {
+        if (!enabled() || critter == null) return false;
+        if (sharedConfigured || expectedPlayers > 1) return !isShared(critter);
+        return SparklingStats.count(critter) == 0;
     }
 
     private static boolean questGoalFinished(SafariSession session, String name) {
-        return !missingQuestSparkling(Critters.byName(name)) && ordinaryGoalFinished(session, name);
+        Critter critter = Critters.byName(name);
+        boolean quotaCaught = session != null && critter.hasQuota() && session.partyCatches(critter) >= critter.spawnQuota();
+        return (quotaCaught || !missingQuestSparkling(critter)) && ordinaryGoalFinished(session, name);
     }
 
     private static boolean allQuestGoalsFinished(SafariSession session, String... names) {
@@ -249,7 +253,7 @@ public final class SparklingMode {
 	private static boolean ordinaryGoalFinished(SafariSession session, String name) {
 		Critter critter = Critters.byName(name);
 		return enabled() && critter != null && !RunRelevance.retainOverride(critter, session)
-			&& (ignoreUniques() || session != null && session.caughtByParty(critter));
+			&& (ignoreUniques() || session != null && (session.caughtByParty(critter) || session.isUnavailable(critter)));
 	}
 
 

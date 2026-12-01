@@ -4,11 +4,11 @@ import java.util.zip.GZIPOutputStream;
 public final class SparklingLogImportRegression {
  public static int run() throws Exception {
   Path root=Files.createTempDirectory("sparkling-log-test");
-  String header="[12:00:00] [Render thread/INFO]: Setting user: Tester\n[12:00:01] [Render thread/INFO]: Connecting to mc.hypixel.net, 25565\n";
+  String header="[12:00:00] [Render thread/INFO]: Setting user: Tester\n[12:00:01] [Render thread/INFO]: Connecting to EU.HYPIXEL.NET., 25565\n";
   String catchLine="[12:01:00] [Render thread/INFO]: [CHAT] SPARKLING! Tester caught a SPARKLING Flitter!\n";
   String log=header+catchLine+catchLine+catchLine.replace("12:01:00","12:02:00")
    +catchLine.replace("Tester caught","Other caught")
-   +"[12:03:00] [Render thread/INFO]: Connecting to alpha.hypixel.net, 25565\n"
+   +"[12:03:00] [Render thread/INFO]: Connecting to ALPHA.HYPIXEL.NET., 25565\n"
    +catchLine.replace("12:01:00","12:04:00");
   try {
    Files.writeString(root.resolve("2026-11-18-1.log"),log);

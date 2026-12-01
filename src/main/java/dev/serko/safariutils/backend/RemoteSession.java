@@ -16,13 +16,17 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
 
-/** One single-flight account session shared by lookups, market and party sync. Worker-only. */
+/** One single-flight account session per trusted issuer. Worker-only. */
 final class RemoteSession {
 	private static final long REFRESH_MARGIN_NANOS = Duration.ofMinutes(2).toNanos();
-	private static final RemoteSession INSTANCE = new RemoteSession();
+	private static final RemoteSession INSTANCE = new RemoteSession(BackendEndpoints.UUID_SESSION);
+	private static final RemoteSession PARTY = BackendEndpoints.PARTY_SESSION.equals(BackendEndpoints.UUID_SESSION)
+		? INSTANCE : new RemoteSession(BackendEndpoints.PARTY_SESSION);
+	private final URI issuer;
 	private String token, ownerUuid, failedUuid;
 	private long expiresAtNanos, retryAfterNanos;
-	private RemoteSession() { }
+	private RemoteSession(URI issuer) { this.issuer = issuer; }
+	static RemoteSession party() { return PARTY; }
 	static RemoteSession instance() { return INSTANCE; }
 
 	synchronized String token() throws IOException, InterruptedException {
@@ -43,7 +47,7 @@ final class RemoteSession {
 			request.addProperty("uuid", uuid);
 			long sessionStarted = System.nanoTime();
 			// Claimed identity for service budgets, not proof of account ownership.
-			JsonObject session = post(BackendEndpoints.UUID_SESSION, request);
+			JsonObject session = post(issuer, request);
 			if (minecraft.getUser() != user || minecraft.getConnection() != connection || NetworkRuntime.stopping())
 				throw new IOException("Minecraft context changed during authentication");
 			try {

@@ -22,7 +22,7 @@ public final class SparklingLogImport {
     private static final Pattern DATE = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})-\\d+\\.log(?:\\.gz)?$");
     private static final Pattern TIME = Pattern.compile("^\\[(\\d{2}:\\d{2}:\\d{2})] ");
     private static final Pattern OWNER = Pattern.compile(".*Setting user: (\\w{1,16})$");
-    private static final Pattern SERVER = Pattern.compile(".*Connecting to ([A-Za-z0-9.-]+), \\d+$");
+    private static final Pattern SERVER = Pattern.compile(".*Connecting to ([^,]+), \\d+$");
     public record Result(Map<String,Integer> counts, int files, int skipped) { }
     static boolean busy() { return BUSY.get(); }
     public static int start() { return start((String)null); }
@@ -146,8 +146,8 @@ public final class SparklingLogImport {
                         previous = seconds;
                         var who = OWNER.matcher(text); if (!text.contains("[CHAT]") && who.matches()) { owner = who.group(1).equalsIgnoreCase(self); main = false; }
                         var server = SERVER.matcher(text); if (!text.contains("[CHAT]") && server.matches()) {
-                            String host = server.group(1).toLowerCase(Locale.ROOT);
-                            main = (host.equals("hypixel.net") || host.endsWith(".hypixel.net")) && !host.equals("alpha.hypixel.net");
+                            String host = server.group(1);
+                            main = HypixelConnection.isHypixelAddress(host) && !HypixelConnection.isAlphaAddress(host);
                         }
                         int chat = text.indexOf("[CHAT] ");
                         if (!owner || !main || chat < 0) continue;

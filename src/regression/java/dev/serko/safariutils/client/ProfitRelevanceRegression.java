@@ -98,7 +98,7 @@ public final class ProfitRelevanceRegression {
             var withoutWumpa = new HashSet<>(Critters.all()); withoutWumpa.remove(Critters.byName("Wumpa"));
             SparklingMode.replaceShared(withoutWumpa);
             config.sparkling.sparklingIgnoreUniques = true;
-            check(!RunRelevance.prerequisite(Critters.byName("Polaris"), new SafariSession("test", 0)), "missing collection alone does not retain Wumpa prerequisites");
+            check(RunRelevance.prerequisite(Critters.byName("Polaris"), new SafariSession("test", 0)), "party Wumpa check retains its spawn prerequisites");
             config.sparkling.sparklingIgnoreUniques = false;
             check(RunRelevance.prerequisite(Critters.byName("Polaris"), new SafariSession("test", 0)), "uncaught Unique Mode Wumpa retains prerequisites");
             config.sparkling.sparklingIgnoreUniques = true;
@@ -112,6 +112,13 @@ public final class ProfitRelevanceRegression {
             config.sparkling.sparklingAlwaysActiveCritters = 0;
             SparklingMode.replaceShared(Set.of());
             config.sparkling.sparklingIgnoreUniques = false;
+            var gold = Critters.byName("Gimmiegold");
+            var goldRun = new SafariSession("coin-test", 0);
+            check(!SparklingMode.hideFloorDrop(SafariBiome.HAUNTED, goldRun, FloorDropPattern.Kind.COIN), "uncaught Gimmiegold retains its coin without Always Active");
+            goldRun.record(new CritterEvent(CritterEvent.Type.OWN_CATCH, gold, null, 1, false), 4);
+            check(!SparklingMode.hideFloorDrop(SafariBiome.HAUNTED, goldRun, FloorDropPattern.Kind.COIN), "party still needs Gimmiegold checks after first catch");
+            SparklingMode.replaceShared(Set.of(gold));
+            check(SparklingMode.hideFloorDrop(SafariBiome.HAUNTED, goldRun, FloorDropPattern.Kind.COIN), "completed party Gimmiegold goal hides spare coins");
             check(RunRelevance.reasons(troodon, session) == 0, "missing shared collection cannot retain caught unique");
             check(SparklingMode.hideTroodonWalls(session), "missing shared collection cannot retain completed objective");
             config.sparkling.sparklingIgnoreUniques = true;
@@ -119,7 +126,7 @@ public final class ProfitRelevanceRegression {
             config.sparkling.sparklingMode = false;
             check(RunRelevance.reasons(troodon, session) == RunRelevance.FULL_CLEAR, "full clear independent of profit");
             check(!SparklingMode.hideOrdinaryWaypoint(troodon, session), "full clear preserves ordinary markers");
-            return 126;
+            return 129;
         } finally {
             for (var entry : saved.entrySet()) entry.getKey().set(null, entry.getValue());
             if (configured) SparklingMode.replaceShared(shared); else SparklingMode.clearShared();

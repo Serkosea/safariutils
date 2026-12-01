@@ -156,16 +156,17 @@ public final class BiomeCoordination {
         }
         if (!ready) { candidate = null; return; }
         if (candidate != biome || candidateMode != mode) {
-            candidate = biome; candidateMode = mode; candidateAt = now; return;
+            candidate = biome; candidateMode = mode; candidateAt = now;
         }
         // Re-evaluate after spawn/metadata settling, and again before each actual send.
-        if (now - candidateAt < SETTLE_MILLIS || now - lastSent < 3000) return;
+        boolean confirmedUniques = mode == RunMode.UNIQUE && Critters.inBiome(biome).stream().allMatch(session::caughtByParty);
+        if ((!confirmedUniques && now - candidateAt < SETTLE_MILLIS) || now - lastSent < 3000) return;
         var request = CommandCoordinator.request("pc " + word(biome), CommandCoordinator.Category.PARTY_CHAT,
             CommandCoordinator.Cooldown.CHAT, CommandCoordinator.Scope.RUN, false, true);
         boolean chatAllowed = ConfigManager.get().gameplay.biomeReports && !chatReceived.contains(biome) && chatReportAllowed(biome, mode);
         if (network ? PartyHotspotSync.sendBiome(word(biome)) : chatAllowed && CommandCoordinator.trySend(request)) {
             sent.add(biome); lastSent = now; candidate = null;
-            if (network && chatAllowed) pendingChat.put(biome, new Pending(mode, now + 1500));
+            if (network && chatAllowed) pendingChat.put(biome, new Pending(mode, now + (confirmedUniques ? 400 : SETTLE_MILLIS)));
             DebugLog.line("COORDINATION/BIOME", "sent=" + word(biome) + " mode=" + mode + " evidence=local");
         }
     }

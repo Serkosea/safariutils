@@ -21,9 +21,10 @@ final class RunRelevance {
 
     static boolean prerequisite(Critter critter, SafariSession session) {
         if (!SparklingMode.enabled() || critter.biome() != SafariBiome.ICY || critter.name().equals("Wumpa")) return false;
-        if (session != null && session.caughtByParty(critter) || SafariObjectives.wumpaComplete()) return false;
+        if (session != null && session.caughtByParty(critter) || SafariObjectives.wumpaComplete() || SafariObjectives.wumpaSpawned()) return false;
         Critter wumpa = Critters.byName("Wumpa");
         return RunMode.current().seeksRunUniques() && (session == null || !session.caughtByParty(wumpa))
+            || RunMode.current() == RunMode.SPARKLING && SparklingMode.missingQuestSparkling(wumpa)
             || profitable(wumpa) || SparklingMode.alwaysActive(wumpa) || SparklingWatch.outstandingCount(wumpa) > 0;
     }
 

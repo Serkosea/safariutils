@@ -272,7 +272,7 @@ public final class RemotePartySyncProvider implements PartySyncNetworkProvider {
         renewalPending = true; renewalStarted = MonotonicTime.nowMillis();
         if (!NetworkRuntime.execute(() -> {
             try {
-                String token = RemoteSession.instance().token();
+                String token = RemoteSession.party().token();
                 synchronized (this) {
                     if (generation.get() != attempt || socket != current || outbox == null) return;
                     flushFrames();
@@ -306,7 +306,7 @@ public final class RemotePartySyncProvider implements PartySyncNetworkProvider {
         connectingAt = MonotonicTime.nowMillis();
 		if (!NetworkRuntime.execute(() -> {
 			try {
-				String token = RemoteSession.instance().token();
+				String token = RemoteSession.party().token();
 				if (!rememberToken(attempt, token)) return;
 				NetworkRuntime.authenticatedHttp().newWebSocketBuilder()
 					.connectTimeout(Duration.ofSeconds(10))
@@ -419,7 +419,7 @@ public final class RemotePartySyncProvider implements PartySyncNetworkProvider {
         if (status == 429) failureReason += " (" + stage + ")";
         notices.failure(failureReason);
         if (status == 429 || status == 503) dev.serko.safariutils.client.PartySyncDebugHud.serviceFailure(failureReason);
-        if (status == 401 && attemptToken != null) RemoteSession.instance().invalidate(attemptToken);
+        if (status == 401 && attemptToken != null) RemoteSession.party().invalidate(attemptToken);
         attemptToken = null;
         scheduleRetry();
         retryAt = Math.max(retryAt, MonotonicTime.nowMillis() + serverDelay);

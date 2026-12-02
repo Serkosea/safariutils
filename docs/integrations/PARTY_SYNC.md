@@ -5,14 +5,14 @@ Current negotiated run/completion changes: [3.8.0 implementation guide](PARTY_SY
 Current lifecycle/replay additions: [concise 3 November update](PARTY_SYNC_UPDATE_2026-11-03.md).
 
 Agreed with protocol partner on 2026-11-02. Both mods keep their own UI and trackers.
-The service is `https://api-dev.serkosea.dev`; no hosting, API secret, or SafariUtils
+The service is `https://sm-safari-sync-primary.ethan-desnousse.workers.dev`; no hosting, API secret, or SafariUtils
 library is needed by peer client. Mixed-mod in-game validation is still required.
 
 ## Connect once, share existing observations
 
 1. POST `{"uuid":"<compact lowercase player UUID>"}` to `/v1/auth/uuid/session`.
    Reuse the returned short-lived bearer token.
-2. Open `wss://api-dev.serkosea.dev/v1/sync` with the authorization, lobby, player,
+2. Open `wss://sm-safari-sync-primary.ethan-desnousse.workers.dev/v1/sync` with the authorization, lobby, player,
    and complete party-roster headers documented in [the wire reference](PARTY_SYNC_REFERENCE.md).
    Roster UUID sets must match; roster membership alone is not run attendance.
 3. Validate `welcome.self` and `welcome.roster` against your submitted roster/order.

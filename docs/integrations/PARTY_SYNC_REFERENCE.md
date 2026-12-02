@@ -94,8 +94,7 @@ Correct visit reset and disconnect behavior are required on both clients.
 
 ## Connect and authenticate
 
-Service origin: `https://api-dev.serkosea.dev` (the hostname is currently used by the
-public client too; `dev` does not imply a different protocol).
+Service origin: `https://sm-safari-sync-primary.ethan-desnousse.workers.dev`.
 
 ```http
 POST /v1/auth/uuid/session
@@ -117,7 +116,7 @@ X-SafariUtils-Player: <local-uuid>
 X-SafariUtils-Roster: <uuid1>,<uuid2>,...
 ```
 
-Connect using `wss://api-dev.serkosea.dev/v1/sync`. Lobby IDs allow 1–64 ASCII
+Connect using `wss://sm-safari-sync-primary.ethan-desnousse.workers.dev/v1/sync`. Lobby IDs allow 1–64 ASCII
 letters, digits, underscores, and hyphens. UUID roster order may differ between clients;
 retain **your own submitted order** to interpret the welcome mapping.
 

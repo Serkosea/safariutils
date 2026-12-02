@@ -1,6 +1,6 @@
 # Shared-party update for SafariUtils 3.8.0
 
-Implementation reference, 10 November 2026. This extends the existing service at `wss://api-dev.serkosea.dev/v1/sync`; authentication, roster mapping, aggregate v3 (including coins), nests, walls, mounds and Sparkling masks remain unchanged. No separate backup service is involved.
+Implementation reference, 10 November 2026. This extends the existing service at `wss://sm-safari-sync-primary.ethan-desnousse.workers.dev/v1/sync`; authentication, roster mapping, aggregate v3 (including coins), nests, walls, mounds and Sparkling masks remain unchanged. No separate backup service is involved.
 
 The inspected 4.2.2 client predates these negotiated run/completion additions. If your development build already handles C rows, retain that work and add the identity, readiness and expiry rules below. Existing clients can continue using the legacy transport, but cannot supply or receive the new C evidence until they opt in.
 
